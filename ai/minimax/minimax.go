@@ -74,9 +74,19 @@ func (p *Provider) Generate(ctx context.Context, req *ai.Request, opts ...ai.Gen
 		})
 	}
 
+	// Build the chat messages as system prompt, prior conversation turns, then
+	// the current prompt. Message.Content is passed through unchanged so
+	// structured content parts survive the round trip, and the prompt turn is
+	// only added when set so a request carrying nothing but Messages does not
+	// send an empty trailing user message.
 	messages := []map[string]any{
 		{"role": "system", "content": req.SystemPrompt},
-		{"role": "user", "content": req.Prompt},
+	}
+	for _, m := range req.Messages {
+		messages = append(messages, map[string]any{"role": m.Role, "content": m.Content})
+	}
+	if req.Prompt != "" {
+		messages = append(messages, map[string]any{"role": "user", "content": req.Prompt})
 	}
 
 	apiReq := map[string]any{
